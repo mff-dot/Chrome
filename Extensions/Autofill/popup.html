@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoFill Pro</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect width="24" height="24" rx="6" fill="url(#grad)"/>
+          <path d="M7 12h10M12 7v10" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="24" y2="24">
+              <stop offset="0%" stop-color="#6366F1"/>
+              <stop offset="100%" stop-color="#8B5CF6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="logo-text">AutoFill Pro</span>
+      </div>
+      <button class="icon-btn" id="btn-settings" title="Profile Manager">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Profile selector -->
+    <div class="section">
+      <label class="field-label">Active Profile</label>
+      <div class="select-wrapper">
+        <select class="select" id="profile-select">
+          <option value="">Loading…</option>
+        </select>
+        <svg class="select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Field count badge -->
+    <div class="meta" id="profile-meta"></div>
+
+    <!-- Status / result -->
+    <div class="status-bar" id="status-bar" style="display:none"></div>
+
+    <!-- Action buttons -->
+    <div class="actions">
+      <button class="btn btn-secondary" id="btn-fill-missing">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+        <div class="btn-text">
+          <span>Fill Missing</span>
+          <small>Empty fields only</small>
+        </div>
+      </button>
+      <button class="btn btn-primary" id="btn-fill-all">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+        </svg>
+        <div class="btn-text">
+          <span>Fill All</span>
+          <small>Overwrite all fields</small>
+        </div>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <button class="link-btn" id="btn-manage">Manage Profiles</button>
+    </footer>
+
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

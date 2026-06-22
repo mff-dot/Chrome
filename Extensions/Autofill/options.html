@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoFill Pro — Profile Manager</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+
+  <div class="layout">
+
+    <!-- ── Sidebar ───────────────────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect width="24" height="24" rx="6" fill="url(#g1)"/>
+            <path d="M7 12h10M12 7v10" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="24" y2="24">
+                <stop offset="0%" stop-color="#6366F1"/>
+                <stop offset="100%" stop-color="#8B5CF6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span>AutoFill Pro</span>
+        </div>
+        <button class="icon-btn" id="btn-add-profile" title="New Profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <ul class="profile-list" id="profile-list"></ul>
+      <div class="sidebar-footer">
+        <button class="link-btn" id="btn-import">Import JSON</button>
+        <input type="file" id="import-input" accept=".json" style="display:none">
+      </div>
+    </aside>
+
+    <!-- ── Main ──────────────────────────────────────────────────────── -->
+    <main class="main">
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">📋</div>
+        <h2>No Profile Selected</h2>
+        <p>Select a profile from the sidebar or create a new one.</p>
+        <button class="btn btn-primary" id="btn-create-first">Create Profile</button>
+      </div>
+
+      <!-- Profile editor -->
+      <div class="editor" id="editor" style="display:none">
+
+        <!-- Toolbar -->
+        <div class="editor-toolbar">
+          <div class="editor-title-area">
+            <input class="profile-name-input" id="profile-name" type="text" placeholder="Profile name">
+            <input class="profile-desc-input" id="profile-desc" type="text" placeholder="Description (optional)">
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn btn-sm btn-ghost" id="btn-toggle-view" title="Switch between visual and JSON view">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              JSON
+            </button>
+            <button class="btn btn-sm btn-ghost" id="btn-export" title="Export profile as JSON">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            <button class="btn btn-sm btn-ghost btn-danger" id="btn-delete-profile">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+              Delete
+            </button>
+            <button class="btn btn-sm btn-primary" id="btn-save">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save
+            </button>
+          </div>
+        </div>
+
+        <div class="status-bar" id="editor-status" style="display:none"></div>
+
+        <!-- Visual view -->
+        <div id="visual-view">
+          <div class="fields-header">
+            <h3>Fields <span class="badge" id="field-count">0</span></h3>
+            <button class="btn btn-sm btn-primary" id="btn-add-field">+ Add Field</button>
+          </div>
+          <div class="fields-list" id="fields-list">
+            <div class="fields-empty">No fields yet. Click "Add Field" to define form mappings.</div>
+          </div>
+        </div>
+
+        <!-- JSON view -->
+        <div id="json-view" style="display:none">
+          <div class="json-toolbar">
+            <span class="json-hint">Edit the raw profile JSON directly. Changes are applied when you save.</span>
+            <button class="btn btn-sm btn-ghost" id="btn-format-json">Format</button>
+          </div>
+          <textarea class="json-editor" id="json-editor" spellcheck="false"></textarea>
+          <div class="json-error" id="json-error" style="display:none"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ── Add / Edit Field Modal ─────────────────────────────────────── -->
+  <div class="modal-overlay" id="field-modal" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Field</h3>
+        <button class="icon-btn" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <div class="form-row">
+          <label class="form-label">Label / Description</label>
+          <input class="form-input" id="f-label" type="text" placeholder="e.g. First Name">
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">Field Type</label>
+          <select class="form-select" id="f-fieldtype">
+            <option value="auto">Auto-detect</option>
+            <option value="text">Text / Email / Tel / Number / etc.</option>
+            <option value="textarea">Textarea</option>
+            <option value="select">Select / Dropdown</option>
+            <option value="radio">Radio Button</option>
+            <option value="checkbox">Checkbox</option>
+            <option value="date">Date</option>
+            <option value="time">Time</option>
+            <option value="datetime-local">Date + Time</option>
+            <option value="color">Color</option>
+          </select>
+        </div>
+
+        <!-- Selectors -->
+        <div class="form-row">
+          <div class="selectors-header">
+            <label class="form-label">Selectors <span class="hint">(tried in order, first match wins)</span></label>
+            <button class="btn btn-xs btn-ghost" id="f-add-selector">+ Add</button>
+          </div>
+          <div id="selectors-list" class="selectors-list"></div>
+        </div>
+
+        <!-- Value mode -->
+        <div class="form-row">
+          <label class="form-label">Value Mode</label>
+          <select class="form-select" id="f-mode">
+            <option value="dynamic">Dynamic — fake data generator</option>
+            <option value="static">Static — fixed value</option>
+            <option value="template">Template — mix of generators &amp; text</option>
+            <option value="pick">Pick — randomly pick from list</option>
+          </select>
+        </div>
+
+        <!-- Dynamic -->
+        <div class="value-panel" id="panel-dynamic">
+          <label class="form-label">Generator</label>
+          <select class="form-select" id="f-generator"></select>
+          <div class="form-row" style="margin-top:8px">
+            <label class="form-label">Params (optional JSON object)</label>
+            <input class="form-input code" id="f-params" type="text" placeholder='e.g. {"min": 18, "max": 65}'>
+          </div>
+        </div>
+
+        <!-- Static -->
+        <div class="value-panel" id="panel-static" style="display:none">
+          <label class="form-label">Value</label>
+          <input class="form-input" id="f-static" type="text" placeholder="Static value">
+        </div>
+
+        <!-- Template -->
+        <div class="value-panel" id="panel-template" style="display:none">
+          <label class="form-label">Template <span class="hint">use {{generator.name}} placeholders</span></label>
+          <input class="form-input code" id="f-template" type="text" placeholder="{{person.firstName}} {{person.lastName}}">
+        </div>
+
+        <!-- Pick -->
+        <div class="value-panel" id="panel-pick" style="display:none">
+          <label class="form-label">Options <span class="hint">(one per line)</span></label>
+          <textarea class="form-input" id="f-options" rows="4" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">Transform (optional)</label>
+          <select class="form-select" id="f-transform">
+            <option value="">None</option>
+            <option value="uppercase">UPPERCASE</option>
+            <option value="lowercase">lowercase</option>
+            <option value="capitalize">Capitalize</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label class="form-check">
+            <input type="checkbox" id="f-enabled" checked>
+            <span>Field enabled</span>
+          </label>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-confirm">Add Field</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm delete modal -->
+  <div class="modal-overlay" id="confirm-modal" style="display:none">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="confirm-title">Confirm</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-danger" id="confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="faker.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
