@@ -170,6 +170,11 @@ body {
 }
 .btn-primary:hover:not(:disabled) { opacity: 0.9; }
 
+.btn-capture {
+  width: 100%;
+  justify-content: center;
+}
+
 /* ── Footer ────────────────────────────────────────────────────────────────── */
 .footer {
   display: flex;

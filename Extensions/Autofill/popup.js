@@ -64,6 +64,7 @@ function bindEvents() {
 
   $('btn-fill-missing').addEventListener('click', () => triggerFill('missing'));
   $('btn-fill-all').addEventListener('click',     () => triggerFill('all'));
+  $('btn-capture-profile').addEventListener('click', captureProfileFromPage);
 
   $('btn-settings').addEventListener('click', () => {
     chrome.runtime.openOptionsPage();
@@ -76,6 +77,48 @@ function bindEvents() {
   });
 }
 
+async function captureProfileFromPage() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab) { showStatus('No active tab found.', 'error'); return; }
+
+  if (isRestrictedUrl(tab.url)) {
+    showStatus('Cannot capture on this page (browser/internal URL).', 'error');
+    return;
+  }
+
+  const alive = await ensureContentScriptReady(tab.id);
+  if (!alive) {
+    showStatus('Cannot capture this page. Reload tab and try again.', 'error');
+    return;
+  }
+
+  setButtonsDisabled(true);
+  showStatus('Capturing current form values…', 'info');
+
+  try {
+    const response = await chrome.tabs.sendMessage(tab.id, { action: 'captureProfileFromPage' });
+    if (!response || !response.success || !response.profile) {
+      showStatus('Capture failed: ' + (response?.error || 'unknown error'), 'error');
+      return;
+    }
+
+    const data = await chrome.storage.local.get(['profiles']);
+    const current = data.profiles || [];
+    current.push(response.profile);
+    activeProfileId = response.profile.id;
+
+    await chrome.storage.local.set({ profiles: current, activeProfileId });
+    profiles = current;
+    await loadProfiles();
+
+    showStatus(`Saved profile with ${response.fieldCount || 0} field${(response.fieldCount || 0) !== 1 ? 's' : ''}.`, 'success');
+  } catch (err) {
+    showStatus('Capture error: ' + err.message, 'error');
+  } finally {
+    setButtonsDisabled(false);
+  }
+}
+
 // ─── Fill ─────────────────────────────────────────────────────────────────────
 
 async function triggerFill(mode) {
@@ -85,10 +128,15 @@ async function triggerFill(mode) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab) { showStatus('No active tab found.', 'error'); return; }
 
-  // Ensure content script is alive (it may not be on chrome:// pages)
-  const alive = await pingContentScript(tab.id);
+  if (isRestrictedUrl(tab.url)) {
+    showStatus('Cannot fill this page (browser/internal URL).', 'error');
+    return;
+  }
+
+  // Ensure content script is alive; inject if needed (e.g. tab opened before extension install/update)
+  const alive = await ensureContentScriptReady(tab.id);
   if (!alive) {
-    showStatus('Cannot fill this page (restricted URL).', 'error');
+    showStatus('Cannot fill this page. Reload tab and try again.', 'error');
     return;
   }
 
@@ -125,6 +173,25 @@ async function pingContentScript(tabId) {
   }
 }
 
+async function ensureContentScriptReady(tabId) {
+  if (await pingContentScript(tabId)) return true;
+
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['faker.js', 'content.js'],
+    });
+  } catch {
+    return false;
+  }
+
+  return pingContentScript(tabId);
+}
+
+function isRestrictedUrl(url = '') {
+  return /^(chrome|chrome-extension|edge|about|devtools|view-source):/i.test(url);
+}
+
 // ─── UI Helpers ───────────────────────────────────────────────────────────────
 
 function showStatus(msg, type = 'info') {
@@ -142,4 +209,5 @@ function clearStatus() {
 function setButtonsDisabled(disabled) {
   $('btn-fill-missing').disabled = disabled;
   $('btn-fill-all').disabled     = disabled;
+  $('btn-capture-profile').disabled = disabled;
 }
